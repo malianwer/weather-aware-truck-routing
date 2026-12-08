@@ -67,6 +67,42 @@ UI: `http://127.0.0.1:5173`
 
 Optional: set `VITE_API_URL` in `frontend/.env` if the API is not on port 8000.
 
+## Deploy (free stack)
+
+| Piece | Host | Tier |
+|-------|------|------|
+| React frontend | [Vercel](https://vercel.com) | Hobby (free) |
+| Django API | [Render](https://render.com) | Free web service |
+| PostgreSQL | [Neon](https://neon.tech) | Free |
+
+### Backend (Render + Neon)
+
+1. Create a free Postgres DB on [Neon](https://console.neon.tech) → copy the connection string (`DATABASE_URL`).
+2. On [Render](https://dashboard.render.com): **New → Blueprint** → connect this GitHub repo (uses `render.yaml`), **or** New Web Service with:
+   - Root directory: `backend`
+   - Build: `chmod +x build.sh && ./build.sh`
+   - Start: `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+3. Set env vars on Render:
+   - `DATABASE_URL` = Neon URL  
+   - `DEBUG=False`  
+   - `SECRET_KEY` = random string  
+   - `ALLOWED_HOSTS=.onrender.com`  
+   - `CORS_ALLOWED_ORIGINS=https://YOUR-APP.vercel.app`
+
+### Frontend (Vercel)
+
+```bash
+cd frontend
+npx vercel login
+npx vercel --prod
+```
+
+Set env var in Vercel project settings:
+
+`VITE_API_URL=https://YOUR-SERVICE.onrender.com/api`
+
+Then redeploy so Vite bakes the URL into the build.
+
 ## Main API
 
 `POST /api/analyze/`

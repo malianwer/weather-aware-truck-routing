@@ -20,8 +20,10 @@ def recommend_route(analyzed_routes: list) -> dict:
     def sort_key(route):
         summary = route["risk_summary"]
         miles = summary["miles_by_risk"]
+        # Prefer fewer No Travel miles before Severe (assessment safety order)
         return (
-            miles.get("No Travel", 0) + miles.get("Severe", 0),
+            miles.get("No Travel", 0),
+            miles.get("Severe", 0),
             miles.get("High", 0),
             summary["average_risk_score"],
             route["duration_seconds"],

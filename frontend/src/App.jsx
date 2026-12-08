@@ -40,14 +40,27 @@ export default function App() {
   const runAnalyze = useCallback(async () => {
     setLoading(true);
     setError("");
+
+    const local = new Date(form.departure);
+    if (Number.isNaN(local.getTime())) {
+      setError("Please enter a valid departure date/time.");
+      setLoading(false);
+      return;
+    }
+
+    const loadLbs = Number(form.load_lbs);
+    if (!Number.isFinite(loadLbs) || loadLbs < 0) {
+      setError("Load weight must be a number zero or greater.");
+      setLoading(false);
+      return;
+    }
+
     try {
-      // Convert local datetime to ISO with timezone offset
-      const local = new Date(form.departure);
       const payload = {
         origin: form.origin,
         destination: form.destination,
         departure: local.toISOString(),
-        load_lbs: Number(form.load_lbs),
+        load_lbs: loadLbs,
         interval_miles: Number(form.interval_miles),
         heatmap_hour: hours,
       };
@@ -63,6 +76,8 @@ export default function App() {
         "Something went wrong analyzing the trip.";
       setError(msg);
       setResult(null);
+      setSelectedId(null);
+      setHeatmap([]);
     } finally {
       setLoading(false);
     }
@@ -81,8 +96,13 @@ export default function App() {
         try {
           const data = await fetchHeatmap(selectedRoute.geometry, nextHours);
           setHeatmap(data.points || []);
-        } catch {
-          // Keep previous heatmap if refresh fails
+          setError("");
+        } catch (err) {
+          // Keep previous heatmap; surface a non-blocking message
+          setError(
+            err.response?.data?.error ||
+              "Heatmap refresh failed — showing the last successful forecast.",
+          );
         } finally {
           setHeatmapLoading(false);
         }

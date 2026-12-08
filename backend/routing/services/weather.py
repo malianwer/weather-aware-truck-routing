@@ -1,8 +1,29 @@
-"""Fetch weather forecasts from Open-Meteo (free, no API key)."""
+"""Fetch weather forecasts (Open-Meteo by default). URLs/keys from env."""
 
 from datetime import datetime, timezone
 
 import requests
+
+from .config import (
+    HTTP_TIMEOUT_LONG,
+    HTTP_TIMEOUT_SHORT,
+    OPEN_METEO_API_KEY,
+    OPEN_METEO_FORECAST_URL,
+)
+
+
+def _forecast_params(extra: dict) -> dict:
+    params = {
+        "hourly": "wind_speed_10m,precipitation,snowfall",
+        "wind_speed_unit": "mph",
+        "precipitation_unit": "inch",
+        "forecast_days": 3,
+        "timezone": "UTC",
+        **extra,
+    }
+    if OPEN_METEO_API_KEY:
+        params["apikey"] = OPEN_METEO_API_KEY
+    return params
 
 
 def _parse_hourly(hourly: dict) -> list:
@@ -25,17 +46,9 @@ def _parse_hourly(hourly: dict) -> list:
 def fetch_hourly_forecast(lat: float, lon: float) -> list:
     """Get ~48–72 hours of hourly weather for one point."""
     response = requests.get(
-        "https://api.open-meteo.com/v1/forecast",
-        params={
-            "latitude": lat,
-            "longitude": lon,
-            "hourly": "wind_speed_10m,precipitation,snowfall",
-            "wind_speed_unit": "mph",
-            "precipitation_unit": "inch",
-            "forecast_days": 3,
-            "timezone": "UTC",
-        },
-        timeout=25,
+        OPEN_METEO_FORECAST_URL,
+        params=_forecast_params({"latitude": lat, "longitude": lon}),
+        timeout=HTTP_TIMEOUT_SHORT,
     )
     response.raise_for_status()
     return _parse_hourly(response.json()["hourly"])
@@ -45,14 +58,12 @@ def fetch_hourly_forecast_batch(coords: list) -> list:
     """
     Fetch forecasts for many [lat, lon] points in one HTTP call.
     Returns a list of hourly lists in the same order as coords.
-    Open-Meteo accepts comma-separated lat/lon lists.
     """
     if not coords:
         return []
     if len(coords) == 1:
         return [fetch_hourly_forecast(coords[0][0], coords[0][1])]
 
-    # API caps batch size — chunk to stay safe
     chunk_size = 20
     all_results = []
 
@@ -62,22 +73,13 @@ def fetch_hourly_forecast_batch(coords: list) -> list:
         lons = ",".join(str(c[1]) for c in chunk)
 
         response = requests.get(
-            "https://api.open-meteo.com/v1/forecast",
-            params={
-                "latitude": lats,
-                "longitude": lons,
-                "hourly": "wind_speed_10m,precipitation,snowfall",
-                "wind_speed_unit": "mph",
-                "precipitation_unit": "inch",
-                "forecast_days": 3,
-                "timezone": "UTC",
-            },
-            timeout=40,
+            OPEN_METEO_FORECAST_URL,
+            params=_forecast_params({"latitude": lats, "longitude": lons}),
+            timeout=HTTP_TIMEOUT_LONG,
         )
         response.raise_for_status()
         data = response.json()
 
-        # Single location → object; multi → list of objects
         if isinstance(data, list):
             for item in data:
                 all_results.append(_parse_hourly(item["hourly"]))

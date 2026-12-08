@@ -98,12 +98,21 @@ def analyze_trip(
 
     analyzed = []
     with ThreadPoolExecutor(max_workers=3) as pool:
-        futures = [
-            pool.submit(analyze_one_route, route, departure, load_lbs, interval_miles)
+        futures = {
+            pool.submit(
+                analyze_one_route, route, departure, load_lbs, interval_miles
+            ): route
             for route in routes
-        ]
+        }
         for future in as_completed(futures):
-            analyzed.append(future.result())
+            try:
+                analyzed.append(future.result())
+            except Exception:
+                # Skip a failed alternative rather than failing the whole trip
+                continue
+
+    if not analyzed:
+        raise ValueError("Could not analyze weather for any route — try again shortly")
 
     analyzed.sort(key=lambda r: r["id"])
     recommendation = recommend_route(analyzed)

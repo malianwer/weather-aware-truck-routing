@@ -1,6 +1,8 @@
-"""Geocode place names to lat/lon using Open-Meteo (free, no API key)."""
+"""Geocode place names to lat/lon (Open-Meteo by default)."""
 
 import requests
+
+from .config import HTTP_TIMEOUT_SHORT, OPEN_METEO_API_KEY, OPEN_METEO_GEOCODE_URL
 
 
 def geocode(place_name: str) -> dict:
@@ -8,10 +10,19 @@ def geocode(place_name: str) -> dict:
     Convert a city/address string into coordinates.
     Returns: { "name": str, "lat": float, "lon": float }
     """
+    params = {
+        "name": place_name,
+        "count": 1,
+        "language": "en",
+        "format": "json",
+    }
+    if OPEN_METEO_API_KEY:
+        params["apikey"] = OPEN_METEO_API_KEY
+
     response = requests.get(
-        "https://geocoding-api.open-meteo.com/v1/search",
-        params={"name": place_name, "count": 1, "language": "en", "format": "json"},
-        timeout=20,
+        OPEN_METEO_GEOCODE_URL,
+        params=params,
+        timeout=HTTP_TIMEOUT_SHORT,
     )
     response.raise_for_status()
     data = response.json()

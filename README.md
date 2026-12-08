@@ -65,7 +65,21 @@ npm run dev
 
 UI: `http://127.0.0.1:5173`
 
-Optional: set `VITE_API_URL` in `frontend/.env` if the API is not on port 8000.
+### Environment variables
+
+Copy examples, then edit:
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+| Where | Key examples |
+|-------|----------------|
+| `backend/.env` | `SECRET_KEY`, `DATABASE_URL`, `CORS_ALLOWED_ORIGINS`, `OSRM_BASE_URL`, `OSRM_API_KEY`, `OPEN_METEO_*` |
+| `frontend/.env` | `VITE_API_URL`, `VITE_MAP_TILE_URL`, `VITE_MAP_ATTRIBUTION` |
+
+Never commit real `.env` files — only `.env.example` is in git.
 
 ## Deploy (free stack)
 

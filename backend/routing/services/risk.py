@@ -9,31 +9,54 @@ RISK_ORDER = ["Low", "Moderate", "High", "Severe", "No Travel"]
 RISK_SCORE = {name: i for i, name in enumerate(RISK_ORDER)}
 
 
-def _band(value: float, edges: list[float], labels: list[str]) -> str:
-    """Map a number into labeled bands using upper edges."""
+def _band_exclusive_upper(value: float, edges: list[float], labels: list[str]) -> str:
+    """
+    Map a number into bands where each edge is an exclusive upper bound.
+    Used for wind: Low <25, Moderate <35, High <45, Severe <55, else No Travel.
+    """
     for edge, label in zip(edges, labels):
         if value < edge:
             return label
     return labels[-1]
 
 
+def _band_inclusive_severe_cap(
+    value: float, edges: list[float], severe_max: float, labels: list[str]
+) -> str:
+    """
+    Rain/snow bands where Severe includes its upper bound and No Travel is strictly above.
+    Example rain: Low <0.10 … Severe <=1.00, No Travel >1.00.
+    `edges` are exclusive uppers for Low/Moderate/High; `severe_max` is inclusive.
+    """
+    for edge, label in zip(edges, labels[:-2]):
+        if value < edge:
+            return label
+    if value <= severe_max:
+        return labels[-2]  # Severe
+    return labels[-1]  # No Travel
+
+
 def classify_weather_risk(wind_mph: float, rain_in_hr: float, snow_in_hr: float) -> str:
     """
     Classify checkpoint weather. Returns the worst risk across wind/rain/snow.
     """
-    wind = _band(
+    wind = _band_exclusive_upper(
         wind_mph,
         [25, 35, 45, 55],
         ["Low", "Moderate", "High", "Severe", "No Travel"],
     )
-    rain = _band(
+    # Assessment: Severe rain 0.50–1.00 inclusive; No Travel >1.00
+    rain = _band_inclusive_severe_cap(
         rain_in_hr,
-        [0.10, 0.25, 0.50, 1.00],
+        [0.10, 0.25, 0.50],
+        1.00,
         ["Low", "Moderate", "High", "Severe", "No Travel"],
     )
-    snow = _band(
+    # Assessment: Severe snow 2.0–3.0 inclusive; No Travel >3.0
+    snow = _band_inclusive_severe_cap(
         snow_in_hr,
-        [0.5, 1.0, 2.0, 3.0],
+        [0.5, 1.0, 2.0],
+        3.0,
         ["Low", "Moderate", "High", "Severe", "No Travel"],
     )
 

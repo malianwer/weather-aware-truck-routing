@@ -1,10 +1,15 @@
 import axios from "axios";
 
-// Django API base URL (run backend on port 8000)
+// All keys/URLs come from Vite env (see frontend/.env*)
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api",
-  timeout: 120000, // weather sampling can take a while
+  baseURL: import.meta.env.VITE_API_URL,
+  timeout: Number(import.meta.env.VITE_API_TIMEOUT_MS) || 120000,
 });
+
+if (!import.meta.env.VITE_API_URL) {
+  // eslint-disable-next-line no-console
+  console.error("Missing VITE_API_URL — set it in frontend/.env");
+}
 
 export async function analyzeTrip(payload) {
   const { data } = await api.post("/analyze/", payload);

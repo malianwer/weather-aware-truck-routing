@@ -58,8 +58,14 @@ export default function MapView({ result, selectedId, heatmapPoints }) {
     <div className="map-wrap">
       <MapContainer center={center} zoom={5} className="map">
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={
+            import.meta.env.VITE_MAP_ATTRIBUTION ||
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
+          }
+          url={
+            import.meta.env.VITE_MAP_TILE_URL ||
+            "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          }
         />
 
         {result && (
